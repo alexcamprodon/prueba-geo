@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Práctica de Geolocalización (Educativa)</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; background:#f6f7fb; margin:0; }
+    .card { max-width: 720px; margin: 48px auto; background:#fff; border-radius:16px; padding:24px; box-shadow:0 10px 30px rgba(0,0,0,.08); }
+    h1 { margin-top:0; }
+    .notice { background:#eef2ff; border-left:4px solid #6366f1; padding:12px 16px; border-radius:8px; }
+    button { padding:12px 16px; border-radius:10px; border:0; background:#6366f1; color:#fff; font-weight:600; cursor:pointer; }
+    button.secondary { background:#e5e7eb; color:#111827; }
+    .row { display:flex; gap:12px; flex-wrap:wrap; }
+    pre { background:#0b1020; color:#e5e7eb; padding:16px; border-radius:12px; overflow:auto; }
+    .ok { color:#16a34a; }
+    .err { color:#dc2626; }
+    footer { color:#6b7280; font-size:12px; margin-top:12px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Práctica de Geolocalización (con consentimiento)</h1>
+    <div class="notice">
+      <strong>Consentimiento:</strong> Esta web solicitará tu ubicación exacta usando el navegador (GPS/Wi‑Fi/red).
+      La ubicación solo se usará con fines educativos y se mostrará en pantalla.
+    </div>
+
+    <p>Haz clic en el botón para solicitar la ubicación. El navegador te pedirá permiso.</p>
+
+    <div class="row">
+      <button id="btn">Aceptar y compartir ubicación</button>
+      <button class="secondary" id="btnClear">Limpiar</button>
+    </div>
+
+    <h3>Resultado</h3>
+    <pre id="out">Esperando permiso…</pre>
+
+    <footer>
+      Nota: Sin permiso explícito, el navegador no entrega coordenadas.
+    </footer>
+  </div>
+
+  <script>
+    const out = document.getElementById('out');
+    const btn = document.getElementById('btn');
+    const btnClear = document.getElementById('btnClear');
+
+    // OPCIONAL: pega aquí tu endpoint de webhook.site para recibir las coordenadas
+    // Ejemplo: const WEBHOOK_URL = 'https://webhook.site/XXXX-XXXX-XXXX';
+    const WEBHOOK_URL = 'https://webhook.site/909584bd-acba-4579-9640-fd65a28e3c91'; // <-- deja vacío si solo quieres mostrar en pantalla
+
+    btn.addEventListener('click', () => {
+      if (!('geolocation' in navigator)) {
+        out.textContent = 'Geolocalización no soportada en este navegador.';
+        return;
+      }
+
+      out.textContent = 'Solicitando ubicación…';
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const data = {
+            lat: pos.coords.latitude,
+            lon: pos.coords.longitude,
+            accuracy_m: pos.coords.accuracy,
+            timestamp: new Date(pos.timestamp).toISOString()
+          };
+
+          out.textContent = JSON.stringify(data, null, 2);
+
+          // Envío opcional al webhook (educativo)
+          if (WEBHOOK_URL) {
+            fetch(WEBHOOK_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(data)
+            }).then(() => {
+              out.textContent += '\n\n✔ Enviado al webhook.';
+            }).catch(() => {
+              out.textContent += '\n\n✖ Error al enviar al webhook.';
+            });
+          }
+        },
+        (err) => {
+          const msgs = {
+            1: 'Permiso denegado por el usuario.',
+            2: 'Posición no disponible.',
+            3: 'Tiempo de espera agotado.'
+          };
+          out.textContent = msgs[err.code] || 'Error desconocido.';
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      );
+    });
+
+    btnClear.addEventListener('click', () => {
+      out.textContent = 'Esperando permiso…';
+    });
+  </script>
+</body>
+</html>
